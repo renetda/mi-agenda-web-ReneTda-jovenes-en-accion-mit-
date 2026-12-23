@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mi Agenda Web</title><style>
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:root{--v:rgba(255,255,255,.55);--t:#161617;--s:rgba(255,255,255,.6)}
+.oscuro{--v:rgba(28,28,30,.5);--t:#f5f5f7;--s:rgba(255,255,255,.1)}
+body{font:14px/1.35 -apple-system,BlinkMacSystemFont,Inter,Roboto,sans-serif;color:var(--t);height:100vh;height:100dvh;overflow:hidden}
+#fondo{position:fixed;inset:-30px;background:center/cover;z-index:-1}
+#app{height:100%;display:flex;flex-direction:column;gap:10px;padding:12px}
+header{display:flex;align-items:center;gap:10px}h1{flex:1;font-size:clamp(20px,3vw,32px);letter-spacing:-.02em}
+h2{font-size:15px;margin-bottom:6px}
+.c,header button,nav{background:var(--v);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--s);border-radius:22px}
+.c{padding:12px;min-height:0;overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:99px;background:var(--s);padding:7px 12px}
+button{cursor:pointer}.on{background:var(--t)!important;color:#888}.on b,.on{color:#fff}.oscuro .on{color:#111}
+.f{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.f input:not([type]){flex:1;min-width:0}
+#lista{list-style:none;overflow:auto;flex:1}li{display:flex;gap:10px;align-items:center;padding:10px;margin-bottom:6px;background:var(--s);border-radius:14px}li span{flex:1;overflow-wrap:anywhere}.h span{opacity:.5;text-decoration:line-through}small{opacity:.65}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}#cal button{padding:2px 0;background:none;font-size:12px}#cal .p{font-weight:800;text-decoration:underline}
+.g{font-size:32px;font-weight:300;text-align:center}
+canvas{width:100%;flex:1;min-height:50px}
+nav{display:none;justify-content:space-around;padding:5px}nav button{background:none;padding:7px 9px;font-size:12px}
+dialog{margin:auto;border:0;border-radius:22px;padding:18px;width:min(380px,92vw);background:#f5f5f7;color:#111;--s:#e3e3e8;--t:#111}dialog label{display:block;margin:10px 0}
+@media(max-width:850px){main{display:flex;flex-direction:column}.col{display:contents}.c{display:none}.c.ver{display:flex}nav{display:flex}}
+</style></head><body><div id="fondo"></div><div id="app">
+<header><h1 id="saludo"></h1><small id="hora"></small><button id="abrir" aria-label="Configuración">⚙︎</button></header>
+<main>
+<div class="col">
+<section class="c" id="calendario"><div class="f"><button id="ant">‹</button><h2 id="mes" style="flex:1;margin:0;text-align:center"></h2><button id="sig">›</button></div><div id="cal"></div></section>
+<section class="c" id="temporizador"><h2>Temporizador</h2><div class="g" id="reloj"></div><div class="f"><input id="min" type="number" min="1" max="999" value="25" style="width:70px" aria-label="Minutos"><button id="ini">Iniciar</button><button id="rei">Reiniciar</button></div></section>
+</div>
+<div class="col"><section class="c ver" id="tareas"><h2>Tareas <small id="res"></small></h2><progress id="prog" max="1" style="width:100%"></progress><form class="f" id="nueva"><input id="txt" placeholder="Nueva tarea" required><button class="on">＋</button></form><div class="f"><button id="todas">Ver todas</button><small id="dia"></small></div><ul id="lista"></ul></section></div>
+<div class="col">
+<section class="c" id="clima"><h2>Clima</h2><form class="f" id="buscar"><input id="ciudad" placeholder="Tu ciudad" required><button>Buscar</button></form><div id="tiempo">Escribe tu ciudad.</div></section>
+<section class="c" id="economia"><div class="f"><h2 style="flex:1">Mercado cripto</h2><select id="moneda"><option>BTC</option><option>ETH</option><option>SOL</option></select></div><b id="precio">Cargando…</b><canvas id="graf"></canvas></section>
+<section class="c" id="inspiracion"><div class="f"><button data-k="frase" class="on">Frases</button><button data-k="consejo">Consejos</button><button data-k="chiste">Humor negro</button></div><p id="dicho"></p><button id="otro">Otro</button></section>
+</div></main><nav></nav></div>
+<dialog id="conf"><h2>Configuración</h2>
+<label>Tu nombre <input id="nombre"></label>
+<label>Foto de fondo <input type="file" id="foto" accept="image/*"></label>
+<label>O enlace de imagen <input id="url" placeholder="https://…"></label>
+<label>Desenfoque del fondo <input type="range" id="blur" max="25"></label>
+<label><input type="checkbox" id="osc"> Modo oscuro</label><div id="ver"></div>
+<div class="f"><button id="quitar">Quitar fondo</button><button id="cerrar" class="on">Listo</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id),lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},graba=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert("No se pudo guardar (imagen muy grande o almacenamiento bloqueado).")}};
+const el=(t,x,f)=>{const e=document.createElement(t);e.textContent=x;if(f)e.onclick=f;return e};
+let cfg=lee("agenda-cfg",{nombre:"",fondo:"",blur:4,osc:false,oculto:[],ciudad:""}),tareas=lee("mi-agenda-tareas",[]),dia="",mes=new Date();mes.setDate(1);
+const W={tareas:"Tareas",calendario:"Calendario",temporizador:"Tiempo",clima:"Clima",economia:"Economía",inspiracion:"Ideas"};
+/* Ajustes */
+function aplica(){const f=$("fondo");f.style.backgroundImage=cfg.fondo?`url("${cfg.fondo}")`:"linear-gradient(135deg,#dfe3e8,#8e939c 55%,#cfc8c0)";f.style.filter=`blur(${cfg.blur}px)`;document.body.classList.toggle("oscuro",cfg.osc);
+for(const k in W)$(k).hidden=cfg.oculto.includes(k);
+const cols=[...document.querySelectorAll(".col")];cols.forEach(c=>c.hidden=[...c.children].every(x=>x.hidden));
+document.querySelector("main").style.gridTemplateColumns=cols.map((c,i)=>c.hidden?"":i==1?"1.5fr":"1fr").join(" ");saluda()}
+const cambia=()=>{graba("agenda-cfg",cfg);aplica()};
+for(const k in W){const b=el("button",W[k],()=>{document.querySelectorAll(".c").forEach(c=>c.classList.toggle("ver",c.id==k));dibuja()});b.id="n-"+k;document.querySelector("nav").append(b);
+if(k!="tareas"){const l=el("label",""),i=el("input","");i.type="checkbox";i.checked=!cfg.oculto.includes(k);i.onchange=()=>{cfg.oculto=i.checked?cfg.oculto.filter(x=>x!=k):[...cfg.oculto,k];$("n-"+k).hidden=!i.checked;if(!i.checked&&$(k).classList.contains("ver"))$("n-tareas").click();cambia()};l.append(i," Mostrar "+W[k]);$("ver").append(l);b.hidden=!i.checked}}
+$("abrir").onclick=()=>$("conf").showModal();$("cerrar").onclick=()=>$("conf").close();
+$("nombre").value=cfg.nombre;$("nombre").oninput=e=>{cfg.nombre=e.target.value;cambia()};
+$("blur").value=cfg.blur;$("blur").oninput=e=>{cfg.blur=+e.target.value;cambia()};
+$("osc").checked=cfg.osc;$("osc").onchange=e=>{cfg.osc=e.target.checked;cambia()};
+$("url").onchange=e=>{cfg.fondo=e.target.value.replace(/"/g,"%22");cambia()};
+$("quitar").onclick=()=>{cfg.fondo="";cambia()};
+$("foto").onchange=e=>{const a=e.target.files[0];if(!a)return;const i=new Image();i.onload=()=>{const c=document.createElement("canvas"),r=Math.min(1,1600/Math.max(i.width,i.height));c.width=i.width*r;c.height=i.height*r;c.getContext("2d").drawImage(i,0,0,c.width,c.height);cfg.fondo=c.toDataURL("image/jpeg",.8);cambia();URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(a)};
+/* Saludo multilingüe */
+const H=["Hola","Hello","Bonjour","Ciao","Olá","Hallo","こんにちは","안녕하세요"];let h=0;
+function saluda(){$("saludo").textContent=H[h]+(cfg.nombre?", "+cfg.nombre:"")+" 👋"}
+setInterval(()=>{h=(h+1)%H.length;saluda()},3000);
+const reloj=()=>$("hora").textContent=new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"});reloj();setInterval(reloj,1000);
+/* Tareas y calendario */
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}`;
+function pinta(){graba("mi-agenda-tareas",tareas);$("lista").replaceChildren(...tareas.filter(t=>!dia||t.fecha==dia).map(t=>{const li=el("li",""),c=el("input","");li.className=t.hecha?"h":"";c.type="checkbox";c.checked=t.hecha;c.onchange=()=>{t.hecha=c.checked;pinta()};li.append(c,el("span",t.texto),el("small",t.fecha?t.fecha.slice(5).split("-").reverse().join("/"):""),el("button","×",()=>{tareas.splice(tareas.indexOf(t),1);pinta()}));return li}));
+const n=tareas.filter(t=>t.hecha).length;$("res").textContent=`${n} de ${tareas.length} hechas`;$("prog").value=tareas.length?n/tareas.length:0;$("dia").textContent=dia?"Día: "+dia:"";
+$("mes").textContent=mes.toLocaleDateString("es",{month:"long",year:"numeric"});
+const g=["L","M","X","J","V","S","D"].map(x=>el("small",x));for(let i=(mes.getDay()+6)%7;i--;)g.push(el("span",""));
+for(let d=1;d<=new Date(mes.getFullYear(),mes.getMonth()+1,0).getDate();d++){const f=iso(new Date(mes.getFullYear(),mes.getMonth(),d)),b=el("button",d+(tareas.some(t=>t.fecha==f&&!t.hecha)?"•":""),()=>{dia=f;pinta();$("n-tareas").click()});b.className=f==dia?"on":f==iso(new Date())?"p":"";g.push(b)}$("cal").replaceChildren(...g)}
+$("nueva").onsubmit=e=>{e.preventDefault();const x=$("txt").value.trim();if(x){tareas.push({texto:x,hecha:false,fecha:dia});$("txt").value="";pinta()}};
+$("todas").onclick=()=>{dia="";pinta()};$("ant").onclick=()=>{mes.setMonth(mes.getMonth()-1);pinta()};$("sig").onclick=()=>{mes.setMonth(mes.getMonth()+1);pinta()};
+/* Temporizador */
+let resta=1500,fin=0,audio;const ver=()=>$("reloj").textContent=String(resta/60|0).padStart(2,0)+":"+String(resta%60).padStart(2,0);
+const para=()=>{fin=0;$("ini").textContent="Iniciar"};
+$("ini").onclick=()=>{if(fin)return para();if(!resta)resta=$("min").value*60;audio??=new AudioContext();fin=Date.now()+resta*1000;$("ini").textContent="Pausar"};
+$("rei").onclick=()=>{para();resta=Math.max(1,$("min").value)*60;ver()};$("min").onchange=()=>$("rei").click();
+setInterval(()=>{if(!fin)return;resta=Math.max(0,Math.ceil((fin-Date.now())/1000));ver();if(!resta){para();const o=audio.createOscillator();o.connect(audio.destination);o.start();o.stop(audio.currentTime+.8);alert("¡Tiempo terminado!")}},250);
+/* Clima: Open-Meteo */
+const json=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+async function clima(){if(!cfg.ciudad)return;try{const p=(await json("https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name="+encodeURIComponent(cfg.ciudad))).results[0];const d=await json(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`);
+const c=d.current,w=c.weather_code,i=w==0?"☀️":w<4?"⛅":w<50?"🌫️":w<70?"🌧️":w<80?"❄️":w<95?"🌦️":"⛈️";
+$("tiempo").replaceChildren(el("div",`${i} ${Math.round(c.temperature_2m)}°C`),el("div",`${p.name} · viento ${c.wind_speed_10m} km/h`),el("small",`Máx ${d.daily.temperature_2m_max[0]}° · Mín ${d.daily.temperature_2m_min[0]}°`));$("tiempo").firstChild.className="g"}catch{$("tiempo").textContent="No se pudo cargar el clima. Revisa la ciudad o tu conexión."}}
+$("buscar").onsubmit=e=>{e.preventDefault();cfg.ciudad=$("ciudad").value;cambia();clima()};$("ciudad").value=cfg.ciudad;setInterval(clima,6e5);
+/* Economía: Coinbase */
+let datos=[];function dibuja(){const c=$("graf"),W2=c.width=c.clientWidth,H2=c.height=c.clientHeight;if(!datos.length||!H2)return;const x=c.getContext("2d"),a=Math.min(...datos),r=Math.max(...datos)-a||1;x.strokeStyle=getComputedStyle(c).color;x.lineWidth=2;datos.forEach((v,i)=>x[i?"lineTo":"moveTo"](i/(datos.length-1||1)*W2,H2-4-(v-a)/r*(H2-8)));x.stroke()}
+async function mercado(){const m=$("moneda").value;try{const d=await json(`https://api.exchange.coinbase.com/products/${m}-USD/candles?granularity=60`);if(m!=$("moneda").value)return;datos=d.slice(0,60).reverse().map(v=>v[4]);$("precio").textContent=`${m} $${datos.at(-1).toLocaleString("es")} USD · última hora`;dibuja()}catch{datos=[];dibuja();$("precio").textContent="Sin conexión con el mercado"}}
+$("moneda").onchange=mercado;setInterval(mercado,10000);addEventListener("resize",dibuja);
+/* Frases, consejos y chistes */
+const D={frase:["«Solo sé que no sé nada.» — atribuida a Sócrates","«Pienso, luego existo.» — Descartes","«Caminante, no hay camino, se hace camino al andar.» — Antonio Machado","«El respeto al derecho ajeno es la paz.» — Benito Juárez"],consejo:["Empieza por la tarea más difícil.","Divide lo grande en pasos de 25 minutos.","Toma agua y estira las piernas.","Anota la idea antes de que se escape."],chiste:["Mi médico me dio seis meses de vida. No pude pagarle y me dio otros seis.","El cementerio está tan lleno que la gente se muere por entrar.","Dejé mi tarea para la otra vida. Ahí sí habrá tiempo.","—Doctor, ¿cómo salió la operación? —¿Operación? ¿No era autopsia?"]};
+let tipo="frase",j=0;const di=()=>$("dicho").textContent=D[tipo][j++%D[tipo].length];
+document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-k]").forEach(x=>x.classList.toggle("on",x==b));tipo=b.dataset.k;j=0;di()});$("otro").onclick=di;
+aplica();pinta();ver();di();clima();mercado();
+</script></body></html>
