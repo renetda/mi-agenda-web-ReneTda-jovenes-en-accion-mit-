@@ -1,0 +1,146 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mi Agenda Web</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap"><style>
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+:root{--v:rgba(255,255,255,.55);--t:#161617;--s:rgba(255,255,255,.6)}
+.oscuro{--v:rgba(28,28,30,.5);--t:#f5f5f7;--s:rgba(255,255,255,.1)}
+body{font:14px/1.35 -apple-system,BlinkMacSystemFont,Inter,Roboto,sans-serif;color:var(--t);height:100vh;height:100dvh;overflow:hidden}
+#fondo{position:fixed;inset:-30px;background:center/cover;z-index:-1}
+#app{height:100%;display:flex;flex-direction:column;gap:10px;padding:12px}
+header{display:flex;align-items:center;gap:10px}h1{flex:1;font-size:clamp(20px,3vw,32px);letter-spacing:-.02em}
+h2{font-size:15px;margin-bottom:6px}
+.c,header button,nav{background:var(--v);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--s);border-radius:22px}
+.c{padding:12px;min-height:0;overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:99px;background:var(--s);padding:7px 12px}
+button{cursor:pointer}.on{background:var(--t)!important;color:#888}.on b,.on{color:#fff}.oscuro .on{color:#111}
+.f{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.f input:not([type]){flex:1;min-width:0}
+#lista{list-style:none;overflow:auto;flex:1}li{display:flex;gap:10px;align-items:center;padding:10px;margin-bottom:6px;background:var(--s);border-radius:14px}li span{flex:1;overflow-wrap:anywhere}.h span{opacity:.5;text-decoration:line-through}small{opacity:.65}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}#cal button{padding:2px 0;background:none;font-size:12px}#cal .p{font-weight:800;text-decoration:underline}
+.g{font-size:32px;font-weight:300;text-align:center}
+canvas{width:100%;flex:1;min-height:50px}
+nav{display:none;justify-content:space-around;padding:5px}nav button{background:none;padding:7px 9px;font-size:12px}
+dialog{margin:auto;border:0;border-radius:22px;padding:18px;width:min(380px,92vw);background:#f5f5f7;color:#111;--s:#e3e3e8;--t:#111}dialog label{display:block;margin:10px 0}
+@media(max-width:850px){main{display:flex;flex-direction:column}.col{display:contents}.c{display:none}.c.ver{display:flex}nav{display:flex}}
+.c{background:rgba(255,255,255,var(--op));backdrop-filter:blur(8px);border-radius:14px}.oscuro .c{background:rgba(20,20,22,var(--op))}
+#tareas{background:rgba(8,14,10,.72)!important;color:#d6ffd9;font:20px/1.2 VT323,monospace}#tareas :is(input,button){font:inherit;border-radius:4px;background:#ffffff18;color:inherit}#tareas h2{font-size:22px;color:#b4f25a}#tareas li{background:none;border-left:2px solid #ff8fb3;border-radius:0;padding:5px 8px;margin:0}#tareas li span::before{content:"const tarea = \"";color:#ff8fb3}#tareas li span::after{content:"\";";color:#ff8fb3}
+.barra{display:none;justify-content:space-between;margin-top:auto;position:sticky;bottom:0;touch-action:none;font-size:22px;cursor:move}.barra b:last-child{cursor:nwse-resize}
+#gifimg{flex:1;min-height:0;width:100%;object-fit:contain}.it{display:flex;gap:6px;align-items:center}.it a{color:inherit;flex:1}
+@media(min-width:851px){main{display:block!important;position:relative}.col{display:contents}.c{position:absolute}.editar .c{outline:2px dashed #ff8fb3}.editar .barra{display:flex}}
+nav{overflow-x:auto;justify-content:flex-start;flex-shrink:0}
+*{scrollbar-width:none}::-webkit-scrollbar{display:none}
+#gif{background:#000!important;padding:8px}#tel{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:radial-gradient(#ffb300,#ff9800);color:#111;border-radius:7%/9%;padding:6px 10px;font:20px VT323,monospace}
+.fila{display:flex;justify-content:space-between;align-items:center}.fila button{background:none;color:#111;padding:0}
+#pant{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center}#pant>*{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+#gmenu{position:absolute;inset:30px 8px 34px;background:#ffb300;display:flex;flex-direction:column;gap:6px;justify-content:center;overflow:auto}#gmenu input{min-width:0;width:100%;font-size:15px}
+#news{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}#news a{color:inherit;text-decoration:none;font-size:19px;font-weight:700}
+#musica{padding:8px;gap:4px}#tapa{flex:1;min-height:0;width:100%;object-fit:contain;cursor:pointer;border-radius:10px}#musica a{color:inherit}
+</style></head><body><div id="fondo"></div><div id="app">
+<header><h1 id="saludo"></h1><small id="hora"></small><button id="edit">✥ Editar</button><button id="solo">👁</button><button id="abrir" aria-label="Configuración">⚙︎</button></header>
+<main>
+<div class="col">
+<section class="c" id="calendario"><div class="f"><button id="ant">‹</button><h2 id="mes" style="flex:1;margin:0;text-align:center"></h2><button id="sig">›</button></div><div id="cal"></div></section>
+</div>
+<div class="col"><section class="c ver" id="tareas"><h2>PS C:\&gt; tareas <small id="res"></small></h2><progress id="prog" max="1" style="width:100%"></progress><form class="f" id="nueva"><input id="txt" placeholder="> nueva tarea_" required><button class="on">＋</button></form><div class="f"><button id="todas">Ver todas</button><small id="dia"></small></div><ul id="lista"></ul></section></div>
+<div class="col">
+<section class="c" id="clima"><h2>Clima</h2><form class="f" id="buscar"><input id="ciudad" placeholder="Tu ciudad" required><button>Buscar</button></form><div id="tiempo">Escribe tu ciudad.</div></section>
+<section class="c" id="economia"><div class="f"><h2 style="flex:1">Mercado cripto</h2><select id="moneda"><option>BTC</option><option>ETH</option><option>SOL</option></select></div><b id="precio">Cargando…</b><canvas id="graf"></canvas></section>
+<section class="c" id="inspiracion"><div class="f"><button data-k="frase" class="on">Frases</button><button data-k="consejo">Consejos</button><button data-k="chiste">Humor negro</button></div><p id="dicho"></p><button id="otro">Otro</button></section>
+<section class="c" id="gif"><div id="tel"><div class="fila"><span>📶 ✉</span><span id="h2"></span></div><div id="pant">Menu para añadir</div>
+<div id="gmenu" hidden><form class="f" id="gform"><input id="gurl" placeholder="Enlace .gif o .mp4"><button>Añadir</button></form><input type="file" id="gfile" accept="image/*,video/mp4,video/webm" multiple><button id="gdel">Borrar actual</button></div>
+<div class="fila"><button id="gm">Menu</button><button id="gsig">GifTune ▶</button><button id="gatras">Back</button></div></div></section>
+<section class="c" id="noticias"><small>ÚLTIMA HORA · BBC Mundo</small><div id="news">Cargando…</div></section>
+<section class="c" id="musica"><img id="tapa" alt="Cargando top…"><audio id="player"></audio><div class="f" style="justify-content:center"><button id="man">⏮</button><button id="play">▶</button><button id="msig">⏭</button><a id="yt" target="_blank" rel="noopener">YT Music ↗</a></div></section>
+</div></main><nav></nav></div>
+<dialog id="conf"><h2>Configuración</h2>
+<label>Tu nombre <input id="nombre"></label>
+<label>Foto de fondo <input type="file" id="foto" accept="image/*"></label>
+<label>O enlace de imagen <input id="url" placeholder="https://…"></label>
+<label>Desenfoque del fondo <input type="range" id="blur" max="25"></label>
+<label>Opacidad de los cuadros <input type="range" id="op" max="90"></label><button id="orden">Restablecer posiciones</button><label><input type="checkbox" id="osc"> Modo oscuro</label><div id="ver"></div>
+<div class="f"><button id="quitar">Quitar fondo</button><button id="cerrar" class="on">Listo</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id),lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},graba=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert("No se pudo guardar (imagen muy grande o almacenamiento bloqueado).")}};
+const el=(t,x,f)=>{const e=document.createElement(t);e.textContent=x;if(f)e.onclick=f;return e};
+let cfg=lee("agenda-cfg",{nombre:"",fondo:"",blur:4,osc:false,oculto:[],ciudad:""}),tareas=lee("mi-agenda-tareas",[]),dia="",mes=new Date();mes.setDate(1);
+const W={tareas:"Tareas",calendario:"Calendario",gif:"GIFs",noticias:"Noticias",musica:"Música",clima:"Clima",economia:"Economía",inspiracion:"Ideas"};
+if(!cfg.pos){cfg.blur=0;cfg.op=30;cfg.osc=true}cfg.pos??={calendario:[0,0,22,50],clima:[0,51,22,23],economia:[0,75,22,25],tareas:[23,0,44,67],inspiracion:[23,68,44,32],gif:[68,0,32,40],noticias:[68,41,32,29],musica:[68,71,32,29]};
+/* Ajustes */
+function aplica(){const f=$("fondo");f.style.backgroundImage=cfg.fondo?`url("${cfg.fondo}")`:"linear-gradient(135deg,#dfe3e8,#8e939c 55%,#cfc8c0)";f.style.filter=`blur(${cfg.blur}px)`;document.body.classList.toggle("oscuro",cfg.osc);
+for(const k in W)$(k).hidden=cfg.oculto.includes(k);
+coloca()}
+const cambia=()=>{graba("agenda-cfg",cfg);aplica()};
+for(const k in W){const b=el("button",W[k],()=>{document.querySelectorAll(".c").forEach(c=>c.classList.toggle("ver",c.id==k));dibuja()});b.id="n-"+k;document.querySelector("nav").append(b);
+if(k!="tareas"){const l=el("label",""),i=el("input","");i.type="checkbox";i.checked=!cfg.oculto.includes(k);i.onchange=()=>{cfg.oculto=i.checked?cfg.oculto.filter(x=>x!=k):[...cfg.oculto,k];$("n-"+k).hidden=!i.checked;if(!i.checked&&$(k).classList.contains("ver"))$("n-tareas").click();cambia()};l.append(i," Mostrar "+W[k]);$("ver").append(l);b.hidden=!i.checked}}
+$("abrir").onclick=()=>$("conf").showModal();$("cerrar").onclick=()=>$("conf").close();
+$("nombre").value=cfg.nombre;$("nombre").oninput=e=>{cfg.nombre=e.target.value;cambia()};
+$("blur").value=cfg.blur;$("blur").oninput=e=>{cfg.blur=+e.target.value;cambia()};
+$("osc").checked=cfg.osc;$("osc").onchange=e=>{cfg.osc=e.target.checked;cambia()};
+$("url").onchange=e=>{cfg.fondo=e.target.value.replace(/"/g,"%22");cambia()};
+$("quitar").onclick=()=>{cfg.fondo="";cambia()};
+$("foto").onchange=e=>{const a=e.target.files[0];if(!a)return;const i=new Image();i.onload=()=>{const c=document.createElement("canvas"),r=Math.min(1,1600/Math.max(i.width,i.height));c.width=i.width*r;c.height=i.height*r;c.getContext("2d").drawImage(i,0,0,c.width,c.height);cfg.fondo=c.toDataURL("image/jpeg",.8);cambia();URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(a)};
+const H="Español:Hola|Português:Olá|Français:Salut|Italiano:Ciao|Català:Hola|Română:Salut|English:Hello|Deutsch:Hallo|Nederlands:Hoi|Svenska:Hej|Polski:Cześć|Čeština:Ahoj|Русский:Привет|Українська:Привіт|Ελληνικά:Γεια|Türkçe:Merhaba|العربية:مرحبا|עברית:שלום|فارسی:سلام|हिन्दी:नमस्ते|বাংলা:নমস্কার|ไทย:สวัสดี|Tiếng Việt:Xin chào|中文:你好|日本語:こんにちは|한국어:안녕하세요|Bahasa Indonesia:Halo|Filipino:Kumusta|Kiswahili:Jambo|Runasimi:Rimaykullayki|Guarani:Mba'éichapa|Hawaiʻi:Aloha".split("|").map(x=>x.split(":"));
+let h=0,n=0,espera=0;setInterval(()=>{const [l,w]=H[h],t=[...(w+(cfg.nombre?", "+cfg.nombre:""))];if(n<t.length)n++;else if(++espera>25){h=(h+1)%H.length;n=espera=0}const e=$("saludo");e.textContent=t.slice(0,n).join("")+"▌";e.append(Object.assign(el("small"," "+l),{}))},80);
+const reloj=()=>$("hora").textContent=new Date().toLocaleTimeString("es",{hour:"2-digit",minute:"2-digit"});reloj();setInterval(reloj,1000);
+/* Tareas y calendario */
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}`;
+function pinta(){graba("mi-agenda-tareas",tareas);$("lista").replaceChildren(...tareas.filter(t=>!dia||t.fecha==dia).map(t=>{const li=el("li",""),c=el("input","");li.className=t.hecha?"h":"";c.type="checkbox";c.checked=t.hecha;c.onchange=()=>{t.hecha=c.checked;pinta()};const tm=el("button",crono(t),()=>{if(t.fin){t.seg=quedan(t);t.fin=0}else{if(!t.seg){const m=+prompt("¿Cuántos minutos?",25);if(!(m>0))return;t.seg=Math.round(m*60)}audio??=new AudioContext();t.fin=Date.now()+t.seg*1000}pinta()});t.tm=null;relojes.set(t,tm);li.append(c,el("span",t.texto),tm,el("small",t.fecha?t.fecha.slice(5).split("-").reverse().join("/"):""),el("button","×",()=>{tareas.splice(tareas.indexOf(t),1);pinta()}));return li}));
+const n=tareas.filter(t=>t.hecha).length;$("res").textContent=`${n} de ${tareas.length} hechas`;$("prog").value=tareas.length?n/tareas.length:0;$("dia").textContent=dia?"Día: "+dia:"";
+$("mes").textContent=mes.toLocaleDateString("es",{month:"long",year:"numeric"});
+const g=["L","M","X","J","V","S","D"].map(x=>el("small",x));for(let i=(mes.getDay()+6)%7;i--;)g.push(el("span",""));
+for(let d=1;d<=new Date(mes.getFullYear(),mes.getMonth()+1,0).getDate();d++){const f=iso(new Date(mes.getFullYear(),mes.getMonth(),d)),b=el("button",d+(tareas.some(t=>t.fecha==f&&!t.hecha)?"•":""),()=>{dia=f;pinta();$("n-tareas").click()});b.className=f==dia?"on":f==iso(new Date())?"p":"";g.push(b)}$("cal").replaceChildren(...g)}
+$("nueva").onsubmit=e=>{e.preventDefault();const x=$("txt").value.trim();if(x){tareas.push({texto:x,hecha:false,fecha:dia});$("txt").value="";pinta()}};
+$("todas").onclick=()=>{dia="";pinta()};$("ant").onclick=()=>{mes.setMonth(mes.getMonth()-1);pinta()};$("sig").onclick=()=>{mes.setMonth(mes.getMonth()+1);pinta()};
+/* Temporizador por tarea */
+var audio,relojes=new Map();
+function quedan(t){return t.fin?Math.max(0,Math.ceil((t.fin-Date.now())/1000)):t.seg||0}
+function crono(t){const q=quedan(t);return q?(t.fin?"⏸ ":"▶ ")+(q/60|0)+":"+String(q%60).padStart(2,0):"⏱"}
+setInterval(()=>{for(const t of tareas){if(!t.fin)continue;const b=relojes.get(t);if(b)b.textContent=crono(t);if(!quedan(t)){t.fin=t.seg=0;pinta();if(audio){const o=audio.createOscillator();o.connect(audio.destination);o.start();o.stop(audio.currentTime+.8)}alert("Tiempo terminado: "+t.texto)}}},500);
+/* Clima: Open-Meteo */
+const json=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+async function clima(){if(!cfg.ciudad)return;try{const p=(await json("https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name="+encodeURIComponent(cfg.ciudad))).results[0];const d=await json(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`);
+const c=d.current,w=c.weather_code,i=w==0?"☀️":w<4?"⛅":w<50?"🌫️":w<70?"🌧️":w<80?"❄️":w<95?"🌦️":"⛈️";
+$("tiempo").replaceChildren(el("div",`${i} ${Math.round(c.temperature_2m)}°C`),el("div",`${p.name} · viento ${c.wind_speed_10m} km/h`),el("small",`Máx ${d.daily.temperature_2m_max[0]}° · Mín ${d.daily.temperature_2m_min[0]}°`));$("tiempo").firstChild.className="g"}catch{$("tiempo").textContent="No se pudo cargar el clima. Revisa la ciudad o tu conexión."}}
+$("buscar").onsubmit=e=>{e.preventDefault();cfg.ciudad=$("ciudad").value;cambia();clima()};$("ciudad").value=cfg.ciudad;setInterval(clima,6e5);
+/* Economía: Coinbase */
+let datos=[];function dibuja(){const c=$("graf"),W2=c.width=c.clientWidth,H2=c.height=c.clientHeight;if(!datos.length||!H2)return;const x=c.getContext("2d"),a=Math.min(...datos),r=Math.max(...datos)-a||1;x.strokeStyle=getComputedStyle(c).color;x.lineWidth=2;datos.forEach((v,i)=>x[i?"lineTo":"moveTo"](i/(datos.length-1||1)*W2,H2-4-(v-a)/r*(H2-8)));x.stroke()}
+async function mercado(){const m=$("moneda").value;try{const d=await json(`https://api.exchange.coinbase.com/products/${m}-USD/candles?granularity=60`);if(m!=$("moneda").value)return;datos=d.slice(0,60).reverse().map(v=>v[4]);$("precio").textContent=`${m} $${datos.at(-1).toLocaleString("es")} USD · última hora`;dibuja()}catch{datos=[];dibuja();$("precio").textContent="Sin conexión con el mercado"}}
+$("moneda").onchange=mercado;setInterval(mercado,10000);addEventListener("resize",dibuja);
+/* Frases, consejos y chistes */
+const D={frase:["«Solo sé que no sé nada.» — atribuida a Sócrates","«Pienso, luego existo.» — Descartes","«Caminante, no hay camino, se hace camino al andar.» — Antonio Machado","«El respeto al derecho ajeno es la paz.» — Benito Juárez"],consejo:["Empieza por la tarea más difícil.","Divide lo grande en pasos de 25 minutos.","Toma agua y estira las piernas.","Anota la idea antes de que se escape."],chiste:["Mi médico me dio seis meses de vida. No pude pagarle y me dio otros seis.","El cementerio está tan lleno que la gente se muere por entrar.","Dejé mi tarea para la otra vida. Ahí sí habrá tiempo.","—Doctor, ¿cómo salió la operación? —¿Operación? ¿No era autopsia?"]};
+let tipo="frase",j=0;const di=()=>$("dicho").textContent=D[tipo][j++%D[tipo].length];
+document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-k]").forEach(x=>x.classList.toggle("on",x==b));tipo=b.dataset.k;j=0;di()});$("otro").onclick=di;
+/* Posiciones */
+function base(){return{calendario:[0,0,22,50],clima:[0,51,22,23],economia:[0,75,22,25],tareas:[23,0,44,67],inspiracion:[23,68,44,32],gif:[68,0,32,40],noticias:[68,41,32,29],musica:[68,71,32,29]}}
+function coloca(){for(const k in W){const [x,y,w,a]=cfg.pos[k];Object.assign($(k).style,{left:x+"%",top:y+"%",width:w+"%",height:a+"%"})}document.body.style.setProperty("--op",cfg.op/100)}
+for(const k in W){const bar=el("div","");bar.className="barra";bar.append(el("b","✥"),el("b","◢"));$(k).append(bar);bar.onpointerdown=e=>{const tam=e.target==bar.lastChild,p=cfg.pos[k],o=[...p],m=document.querySelector("main");bar.setPointerCapture(e.pointerId);$(k).style.zIndex=Date.now()%1e8;
+bar.onpointermove=v=>{const dx=(v.clientX-e.clientX)/m.clientWidth*100,dy=(v.clientY-e.clientY)/m.clientHeight*100,lim=(n,a,b)=>Math.min(b,Math.max(a,n));if(tam){p[2]=lim(o[2]+dx,15,100-p[0]);p[3]=lim(o[3]+dy,15,100-p[1])}else{p[0]=lim(o[0]+dx,0,100-p[2]);p[1]=lim(o[1]+dy,0,100-p[3])}coloca();dibuja()};
+bar.onpointerup=()=>{bar.onpointermove=null;graba("agenda-cfg",cfg)}}}
+$("edit").onclick=()=>document.querySelector("main").classList.toggle("editar");
+$("solo").onclick=()=>{const m=document.querySelector("main");m.style.visibility=m.style.visibility?"":"hidden"};
+$("op").value=cfg.op;$("op").oninput=e=>{cfg.op=+e.target.value;cambia()};$("orden").onclick=()=>{cfg.pos=base();cambia()};
+/* GIFs */
+let gifs=[],g=0,bd;const abre=indexedDB.open("agenda-gifs");abre.onupgradeneeded=()=>abre.result.createObjectStore("g");
+abre.onsuccess=()=>{bd=abre.result;const q=bd.transaction("g").objectStore("g").get(1);q.onsuccess=()=>{gifs=q.result||[];muestra()}};
+function muestra(){const n=gifs.length||1;g=(g%n+n)%n;const x=gifs[g],p=$("pant"),ant=p.firstElementChild;if(ant?.src.startsWith("blob:"))URL.revokeObjectURL(ant.src);if(!x)return p.textContent="Menu para añadir";
+const video=x.type?x.type.startsWith("video"):/\.(mp4|webm)(\?|$)/i.test(x),m=el(video?"video":"img","");if(video)m.muted=m.autoplay=m.loop=m.playsInline=true;m.src=x instanceof Blob?URL.createObjectURL(x):x;p.replaceChildren(m)}
+function sube(){bd?.transaction("g","readwrite").objectStore("g").put(gifs,1);muestra()}
+$("gform").onsubmit=e=>{e.preventDefault();const u=$("gurl").value.trim();if(u){g=gifs.push(u)-1;$("gurl").value="";sube()}};
+$("gfile").onchange=e=>{g=gifs.length;gifs.push(...e.target.files);sube()};
+$("gsig").onclick=()=>{g++;muestra()};$("gatras").onclick=()=>{g--;muestra()};$("gm").onclick=()=>$("gmenu").hidden=!$("gmenu").hidden;$("gdel").onclick=()=>{gifs.splice(g,1);sube()};setInterval(()=>{if(gifs.length>1&&$("gmenu").hidden){g++;muestra()}},15000);
+/* Noticias: una a la vez */
+let notas=[],ni=0;
+function nota(){const x=notas[ni++%notas.length];if(!x)return;const a=el("a",x.title);if(/^https:/.test(x.link))a.href=x.link;a.target="_blank";a.rel="noopener";$("news").replaceChildren(a);ajusta($("noticias"))}
+async function noticias(){try{notas=(await json("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent("https://feeds.bbci.co.uk/mundo/rss.xml"))).items.slice(0,5);ni=0;nota()}catch{if(!notas.length)$("news").textContent="No se pudieron cargar las noticias."}}
+/* Música: carátulas */
+let temas=[],ti=0;const P=$("player");
+function tema(sonar){const x=temas[ti=(ti+temas.length)%temas.length];if(!x)return;$("tapa").src=x["im:image"].at(-1).label.replace("170x170","600x600");$("tapa").alt=$("tapa").title=x.title.label;P.src=x.link[1]?.attributes.href||"";$("yt").href="https://music.youtube.com/search?q="+encodeURIComponent(x.title.label);if(sonar)P.play().catch(()=>{})}
+async function musica(){const r=await Promise.allSettled(["us","mx","es","co","ar","br","gb","kr","jp","fr"].map(p=>json(`https://itunes.apple.com/${p}/rss/topsongs/limit=10/json`)));
+const m=new Map();r.forEach(x=>x.value?.feed.entry?.forEach(t=>m.set(t.title.label,t)));temas=[...m.values()].sort(()=>Math.random()-.5);if(temas.length)tema();else $("tapa").alt="No se pudo cargar el top."}
+const toca=()=>P.paused?P.play().catch(()=>{}):P.pause();$("play").onclick=$("tapa").onclick=toca;P.onplay=()=>$("play").textContent="⏸";P.onpause=()=>$("play").textContent="▶";
+$("msig").onclick=()=>{ti++;tema(true)};$("man").onclick=()=>{ti--;tema(true)};P.onended=()=>$("msig").click();
+/* El contenido se adapta al tamaño del cuadro */
+function ajusta(c){if(["gif","musica"].includes(c.id)||!c.clientHeight)return;const hijos=[...c.children].filter(x=>!x.classList.contains("barra"));let z=Math.max(.6,Math.min(1.6,c.clientWidth/(c.id=="tareas"?460:290)));const pon=()=>hijos.forEach(x=>x.style.zoom=z);pon();while(z>.6&&c.scrollHeight>c.clientHeight+2){z-=.05;pon()}}
+const ro=new ResizeObserver(a=>a.forEach(e=>{ajusta(e.target);dibuja()}));document.querySelectorAll(".c").forEach(c=>ro.observe(c));
+noticias();musica();setInterval(nota,8000);setInterval(noticias,3e5);setInterval(()=>$("h2").textContent=$("hora").textContent,1000);
+aplica();pinta();di();clima();mercado();
+</script></body></html>
