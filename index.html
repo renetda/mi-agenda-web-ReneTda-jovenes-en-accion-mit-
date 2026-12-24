@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi Agenda · Jóvenes en Acción</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--azul:#103a6b;--sol:#ffc93c;--op:85%}
+body{font:14px/1.4 Inter,-apple-system,Roboto,"Segoe UI",sans-serif;color:#122340;background:#eef1f6 center/cover fixed;min-height:100vh}
+header{background:var(--azul);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding:14px 18px}h1{font-size:18px;margin-right:auto}
+header a{color:#fff;text-decoration:none;padding-bottom:4px;border-bottom:2px solid transparent}header a.on{border-color:var(--sol)}
+main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:1.5fr 1fr;align-items:start}.col{display:grid;gap:14px}
+section{background:color-mix(in srgb,#fff var(--op),transparent);backdrop-filter:blur(10px);border-radius:14px;padding:16px;scroll-margin-top:10px}h2{font-size:15px;margin-bottom:10px}
+button,input,select{font:inherit;color:inherit;border:1px solid #cbd3e0;border-radius:8px;padding:8px 10px;background:#fff}button{cursor:pointer}
+header button{background:none;color:#fff}.si{background:var(--sol);border-color:var(--sol);font-weight:600}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}form input[required]:not([type]){flex:1;min-width:150px}
+li{list-style:none;display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #d9dfe9}li span{flex:1;overflow-wrap:anywhere}li input{width:17px;height:17px;accent-color:var(--azul)}li button{padding:4px 8px}.h span{text-decoration:line-through;opacity:.55}
+progress{width:100%;height:8px;accent-color:#1d8a5b}
+#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}#cal button{border:2px solid transparent;background:none;padding:6px 0}#cal button.t{background:var(--sol);font-weight:700}#cal button.s{border-color:var(--azul)}
+.f{display:flex;align-items:center;justify-content:space-between;gap:8px}.n{font-size:30px;font-weight:700}
+dialog{margin:auto;border:0;border-radius:14px;padding:20px;width:min(360px,92vw)}dialog label{display:block;margin:10px 0}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>Mi Agenda · Jóvenes en Acción</h1><a href="#hoy" class="on">Hoy</a><a href="#calendario">Calendario</a><a href="#actividades">Actividades</a><a href="#avances">Mis avances</a><button id="abrir">⚙︎ Configuración</button></header>
+<main><div class="col">
+<section id="hoy"><h2 id="titulo"></h2><p id="cuenta"></p><progress id="p1" max="1"></progress><ul id="tareas"></ul>
+<form id="nueva"><input id="texto" placeholder="Nueva tarea o actividad" required><input type="date" id="fecha" required aria-label="Fecha"><input type="time" id="hora" aria-label="Hora"><button class="si">Agregar tarea</button></form></section>
+<section id="actividades"><h2>Próximas actividades</h2><ul id="prox"></ul></section>
+</div><div class="col">
+<section id="calendario"><div class="f"><button id="ant">‹</button><h2 id="mes" style="margin:0"></h2><button id="sig">›</button></div><div id="cal"></div></section>
+<section id="avances"><h2>Mis horas en el programa</h2><div class="n" id="total"></div><progress id="p2"></progress><p id="faltan"></p>
+<h2 style="margin-top:14px" id="asis"></h2><form id="jornada"><label>Entrada <input type="time" id="ent" required></label><label>Salida <input type="time" id="sal" required></label><button class="si">Guardar horario</button><button type="button" id="quita">Quitar</button></form><ul id="registro"></ul></section>
+</div></main>
+<dialog id="conf"><h2>Configuración</h2><label>Meta de horas <input type="number" id="meta" min="1"></label><label>Imagen de fondo <input type="file" id="foto" accept="image/*"></label><label>Opacidad de los cuadros <input type="range" id="op" min="35" max="100"></label><button id="quitar">Quitar fondo</button> <button id="cerrar" class="si">Listo</button></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,0)}-${String(d.getDate()).padStart(2,0)}`;
+const bonita=f=>new Date(f+"T12:00").toLocaleDateString("es",{weekday:"short",day:"numeric",month:"short"});
+let D={tareas:[],horas:{},meta:80,op:80,fondo:""};try{D={...D,...JSON.parse(localStorage.getItem("jea"))}}catch{}
+const hoy=iso(new Date());let sel=hoy,mes=new Date(),audio;mes.setDate(1);
+const guarda=()=>{try{localStorage.setItem("jea",JSON.stringify(D))}catch{alert("No se pudo guardar. Prueba con una imagen más pequeña.")}};
+const el=(t,x="",f)=>{const e=document.createElement(t);e.textContent=x;if(f)e.onclick=f;return e};
+const dur=j=>(new Date("2000-01-01T"+j[1])-new Date("2000-01-01T"+j[0]))/36e5;
+const num=n=>+n.toFixed(2);
+const quedan=t=>t.fin?Math.max(0,Math.ceil((t.fin-Date.now())/1000)):t.seg||0;
+const crono=t=>{const q=quedan(t);return q?(t.fin?"⏸ ":"▶ ")+(q/60|0)+":"+String(q%60).padStart(2,0):"⏱"};
+let relojes=[];
+function fila(t,conFecha){const li=el("li"),c=el("input");li.className=t.hecha?"h":"";c.type="checkbox";c.checked=t.hecha;c.onchange=()=>{t.hecha=c.checked;pinta()};
+const b=el("button",crono(t),()=>{if(t.fin){t.seg=quedan(t);t.fin=0}else{if(!t.seg){const m=+prompt("¿Cuántos minutos?",25);if(!(m>0))return;t.seg=Math.round(m*60)}audio??=new AudioContext();t.fin=Date.now()+t.seg*1000}pinta()});b.title="Temporizador";relojes.push([t,b]);
+li.append(c,el("span",t.texto),el("small",conFecha?bonita(t.fecha):t.hora));if(!conFecha)li.append(b);li.append(el("button","×",()=>{D.tareas.splice(D.tareas.indexOf(t),1);pinta()}));return li}
+function pinta(){guarda();relojes=[];
+const dia=D.tareas.filter(t=>t.fecha==sel).sort((a,b)=>a.hora.localeCompare(b.hora)),ok=dia.filter(t=>t.hecha).length;
+$("titulo").textContent=sel==hoy?"Mis tareas de hoy":"Mis tareas del "+bonita(sel);$("cuenta").textContent=`${ok} de ${dia.length} completadas`;$("p1").value=dia.length?ok/dia.length:0;$("tareas").replaceChildren(...dia.map(t=>fila(t)));
+const p=D.tareas.filter(t=>t.fecha>hoy).sort((a,b)=>a.fecha.localeCompare(b.fecha));$("prox").replaceChildren(...(p.length?p.map(t=>fila(t,true)):[el("li","Sin actividades próximas.")]));
+$("mes").textContent=mes.toLocaleDateString("es",{month:"long",year:"numeric"}).replace(" de "," ").replace(/^./,x=>x.toUpperCase());
+const g=["L","M","X","J","V","S","D"].map(x=>el("b",x));for(let i=(mes.getDay()+6)%7;i--;)g.push(el("span"));
+for(let d=1;d<=new Date(mes.getFullYear(),mes.getMonth()+1,0).getDate();d++){const f=iso(new Date(mes.getFullYear(),mes.getMonth(),d)),b=el("button",d,()=>{sel=f;pinta()});b.className=(D.horas[f]?"t ":"")+(f==sel?"s":"");g.push(b)}$("cal").replaceChildren(...g);
+const total=num(Object.values(D.horas).reduce((s,j)=>s+dur(j),0));$("total").textContent=`${total} de ${D.meta}`;$("p2").max=D.meta;$("p2").value=total;$("faltan").textContent=total<D.meta?`Te faltan ${num(D.meta-total)} horas.`:"¡Meta cumplida!";
+$("asis").textContent="Asistencia del "+bonita(sel);$("ent").value=D.horas[sel]?.[0]||"";$("sal").value=D.horas[sel]?.[1]||"";$("fecha").value=sel;
+$("registro").replaceChildren(...Object.keys(D.horas).sort().map(f=>{const li=el("li"),j=D.horas[f];li.append(el("span",bonita(f)),el("small",`${j[0]}–${j[1]} · ${num(dur(j))} h`));li.onclick=()=>{sel=f;mes=new Date(f+"T12:00");mes.setDate(1);pinta()};return li}));
+document.body.style.setProperty("--op",D.op+"%");document.body.style.backgroundImage=D.fondo?`url(${D.fondo})`:"none"}
+$("nueva").onsubmit=e=>{e.preventDefault();const x=$("texto").value.trim();if(!x)return;D.tareas.push({texto:x,fecha:$("fecha").value,hora:$("hora").value,hecha:false});$("texto").value=$("hora").value="";pinta()};
+$("jornada").onsubmit=e=>{e.preventDefault();const j=[$("ent").value,$("sal").value];if(!(dur(j)>0))return alert("La salida debe ser después de la entrada.");D.horas[sel]=j;pinta()};
+$("quita").onclick=()=>{delete D.horas[sel];pinta()};
+$("ant").onclick=()=>{mes.setMonth(mes.getMonth()-1);pinta()};$("sig").onclick=()=>{mes.setMonth(mes.getMonth()+1);pinta()};
+document.querySelectorAll("header a").forEach(a=>a.onclick=()=>document.querySelectorAll("header a").forEach(x=>x.classList.toggle("on",x==a)));
+$("abrir").onclick=()=>$("conf").showModal();$("cerrar").onclick=()=>$("conf").close();
+$("meta").value=D.meta;$("meta").onchange=e=>{D.meta=Math.max(1,+e.target.value||80);pinta()};$("op").value=D.op;$("op").oninput=e=>{D.op=e.target.value;pinta()};$("quitar").onclick=()=>{D.fondo="";pinta()};
+$("foto").onchange=e=>{const a=e.target.files[0];if(!a)return;const i=new Image();i.onload=()=>{const c=document.createElement("canvas"),r=Math.min(1,1600/Math.max(i.width,i.height));c.width=i.width*r;c.height=i.height*r;c.getContext("2d").drawImage(i,0,0,c.width,c.height);D.fondo=c.toDataURL("image/jpeg",.8);pinta()};i.src=URL.createObjectURL(a)};
+setInterval(()=>{for(const [t,b] of relojes)if(t.fin){b.textContent=crono(t);if(!quedan(t)){t.fin=t.seg=0;pinta();if(audio){const o=audio.createOscillator();o.connect(audio.destination);o.start();o.stop(audio.currentTime+.8)}alert("Tiempo terminado: "+t.texto);break}}},500);
+pinta();
+</script></body></html>
